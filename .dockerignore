@@ -1,0 +1,13 @@
+# Keep the build context (and image) small and free of secrets / junk.
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.github
+.env
+.env.*
+.DS_Store
+docs
+*.md
+Dockerfile
+.dockerignore

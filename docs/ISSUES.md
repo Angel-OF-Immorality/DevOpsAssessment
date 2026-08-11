@@ -32,6 +32,25 @@ High likelihood. The full severity×likelihood reasoning is in each row's ration
 
 ---
 
+## Remediation status (Step 2)
+
+Tracks progress against the register. The category tables below preserve the
+**original audit findings** as the historical record; this section is the live
+status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Won't fix.
+
+| Branch | Findings | Status |
+| ------ | -------- | ------ |
+| `fix/secrets-and-config` | SEC-01, SEC-02, SEC-04, SEC-05, SEC-06, DOCK-06 | ✅ Fixed & verified |
+| `fix/secrets-and-config` | SEC-03 (history scrub) | ⚠️ Local secrets rotated; history rewrite ⏸️ Deferred |
+| `fix/data-layer` | AUTH-02/DATA-01 (SQLi), DATA-02, DATA-04, DATA-05 | ⏳ Planned (next) |
+| `fix/auth` | AUTH-01, AUTH-03, AUTH-04, AUTH-05 | ⏳ Planned |
+| `fix/node-runtime` | NODE-01, NODE-02, NODE-03, NODE-04, NODE-05 | ⏳ Planned |
+| `fix/api-hygiene` | API-01, API-02, API-03, API-04, API-05 | ⏳ Planned |
+| `fix/deps-docker-cicd` | DEP-01/02, DOCK-01/02/03/04/05, CICD-01/02/03 | ⏳ Planned |
+| — | AUTH-06, API-06, NODE-06, DATA (txns), CICD-04/05, OAuth | 🚫/⏸️ per rationale below |
+
+---
+
 ## 1. Auth & session
 
 | ID | Finding | Sev | Lik | Risk | Proven | Disp |

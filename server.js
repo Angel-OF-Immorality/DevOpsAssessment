@@ -6,20 +6,16 @@ const express = require("express");
 const { Client } = require("pg");
 const jwt = require("jsonwebtoken");
 
+const config = require("./config");
+
 const app = express();
 app.use(express.json());
 
 // --- DB connection ---------------------------------------------------
-// Hardcoded credentials (intentional - do not "just" move to .env and stop there)
-const DB_CONFIG = {
-  host: "vexar-pg-prod.postgres.database.azure.com",
-  port: 5432,
-  user: "vexaradmin",
-  password: "V3xar@2024!Prod",
-  database: "vexar_fleet",
-};
+// Config comes from the environment (see config.js). No secrets in source.
+const DB_CONFIG = config.db;
 
-const JWT_SECRET = "vexar-super-secret-key-2024";
+const JWT_SECRET = config.jwtSecret;
 
 // --- Routes ------------------------------------------------------------
 
@@ -78,7 +74,7 @@ app.get("/api/admin/drivers", async (req, res) => {
   res.json(result.rows);
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });

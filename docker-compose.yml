@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   app:
     build: .
@@ -7,17 +5,37 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - PORT=3000
+      # Non-secret topology: the app reaches Postgres over the compose network
+      # via the `db` service name.
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=vexaradmin
+      - DB_NAME=vexar_fleet
+      # Secrets are interpolated from a gitignored .env file (see .env.example).
+      # The `:?` guard makes compose fail loudly if they are not set.
+      - DB_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:15
+    # Bind to localhost only — do NOT expose the database to the whole network.
     ports:
-      - "0.0.0.0:5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_USER=vexaradmin
-      - POSTGRES_PASSWORD=V3xar@2024!Prod
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
       - POSTGRES_DB=vexar_fleet
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vexaradmin -d vexar_fleet"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   pgdata:

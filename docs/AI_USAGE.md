@@ -62,4 +62,22 @@ treated as a draft until proven against the running system.
 - **Verified:** Findings with a live proof link back to `docs/evidence/`. Findings
   that are code-review-only (no runtime proof) are marked as such honestly.
 
+### 2026-08-11 — Step 2 remediation: `fix/secrets-and-config`
+- **Asked:** Start fixing the findings (priority order).
+- **AI did:** Added `config.js` (env-driven config + fail-fast validation of required
+  vars), `.env.example`, `.gitignore`, `.dockerignore`. Removed hardcoded DB creds,
+  JWT secret, and prod host from `server.js`. Rewired `docker-compose.yml` so the app
+  reaches the `db` service over the compose network, with secrets interpolated from a
+  gitignored `.env`, the DB port bound to `127.0.0.1` only, and a db healthcheck +
+  `depends_on: service_healthy`. Generated **rotated** local-only secrets (the
+  committed `V3xar@2024!Prod` / `vexar-super-secret-key-2024` are treated as burned).
+  Fixes SEC-01/02/04/05/06 and DOCK-06; SEC-03 rotation done for local, history-scrub
+  still deferred.
+- **Verified (human-visible):** `docker compose up` brings the app up healthy against
+  the local DB; `POST /api/fleet/ping` now returns `{"status":"ok"}` and the row lands
+  in Postgres (previously 500 / crash against the fake prod host). Missing-var startup
+  fails fast naming the exact vars. `grep` confirms no hardcoded secrets remain in
+  tracked source. Note: SQL injection, no-OTP, and open endpoints are **still present**
+  here by design — they are fixed in the `fix/data-layer` and `fix/auth` branches.
+
 <!-- Append new entries above this line as work proceeds. -->

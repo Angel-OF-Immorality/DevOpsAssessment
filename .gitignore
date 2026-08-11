@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Secrets / local env — never commit these
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor cruft
+.DS_Store
