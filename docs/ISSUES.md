@@ -28,7 +28,7 @@ High likelihood. The full severity×likelihood reasoning is in each row's ration
 | Critical | 8 | AUTH-01, AUTH-02, AUTH-04, SEC-01, SEC-02, SEC-03, DATA-01, NODE-01 |
 | High | 12 | AUTH-03, AUTH-05, SEC-04, DATA-02, NODE-02, NODE-03, API-01, API-02, DEP-01, DOCK-01, DOCK-02, CICD-01 |
 | Medium | 13 | DATA-03, DATA-05, NODE-04, NODE-05, API-03, API-05, DEP-02, DOCK-03, DOCK-04, DOCK-05, CICD-02, CICD-03, CICD-04 |
-| Low | 7 | DATA-04, API-04, API-06, DEP-03, DOCK-06, CICD-05, OBS-01 |
+| Low | 8 | DATA-04, API-04, API-06, API-07, DEP-03, DOCK-06, CICD-05, OBS-01 |
 
 ---
 
@@ -47,6 +47,9 @@ status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Wo
 | `fix/node-runtime` | NODE-01, NODE-02, NODE-03, NODE-04, NODE-05 | ✅ Fixed (restart-policy half of NODE-03 lands with DOCK-05) |
 | `fix/api-hygiene` | API-01, API-02, API-03, API-04, API-05, DEP-01 | ✅ Fixed & verified |
 | `fix/deps-docker-cicd` | DEP-02, DOCK-01/02/03/04/05, CICD-01/02/03 | ✅ Fixed & verified |
+| `build/docker-multistage` | Multi-stage image (was deferred) | ✅ Fixed & verified |
+| `feat/otp-delivery-placeholder` | Real SMS delivery → explicit placeholder (`sms.js`) | ✅ Placeholder in place |
+| — | API-07 (malformed JSON → 500) | 📝 Documented, **not fixed** per instruction |
 | — | AUTH-06, API-06, NODE-06, DATA (txns), CICD-04/05, OAuth | 🚫/⏸️ per rationale below |
 
 ---
@@ -145,6 +148,56 @@ status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Wo
 | **API-04** | **`X-Powered-By: Express` leaked** — framework fingerprint aids targeting. | Low | Low | **Low** | ✅ | Fix now (one line) |
 | **API-05** | **Body size limit is only the framework default** (100 kb, confirmed via 413). Not explicitly set, and the hot ping path could use a tighter, explicit limit. | Med | Low | **Medium** | ✅ | Fix now (make explicit) |
 | **API-06** | **CORS unconfigured** — cross-origin browser requests fail closed (safe default), but the intended origin policy is undocumented. | Low | Low | **Low** | ✅ | Won't fix now — see rationale |
+| **API-07** | **Malformed JSON body returns `500` instead of `400`.** A client sending an invalid JSON body to any endpoint gets `{"error":"internal server error"}` (500), mislabeling a client error as a server error. Found during Step 2 verification (post-fix). | Low | Low | **Low** | ✅ | **Not fixed (per instruction)** — documented below |
+
+### API-07 — how it was found, root cause, and the fix (documented, not applied)
+
+**How it was found.** During the Step 2 security regression I sent a deliberately
+malformed body to the ping endpoint as a robustness probe:
+```
+curl -X POST http://localhost:3000/api/fleet/ping \
+  -H 'Content-Type: application/json' --data 'not json{'
+# -> HTTP 500  {"error":"internal server error"}
+```
+The process stayed up (the NODE-01 concern was satisfied), but a 500 for
+client-malformed input stood out — that should be a **400**.
+
+**Root cause (confirmed from the container log).** `express.json()` (body-parser)
+throws a `SyntaxError` while parsing the body, with `err.type === 'entity.parse.failed'`
+and `err.status === 400` already set:
+```
+at createStrictSyntaxError (/app/node_modules/body-parser/lib/types/json.js:169:10)
+  body: 'not json{',
+  type: 'entity.parse.failed'
+```
+That error reaches the catch-all error middleware in `server.js`, which **ignores
+`err.status`/`err.statusCode`** and hard-codes 500:
+```js
+app.use((err, req, res, next) => {
+  console.error("Unhandled route error:", err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "internal server error" });   // <-- always 500
+});
+```
+So body-parser's correct 400 is overwritten to 500.
+
+**How to fix (one change, not applied here).** Honor the error's own status in the
+middleware, falling back to 500 only when none is present:
+```js
+app.use((err, req, res, next) => {
+  console.error("Unhandled route error:", err);
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || 500;   // body-parser sets 400
+  res
+    .status(status)
+    .json({ error: status < 500 ? "bad request" : "internal server error" });
+});
+```
+Optionally special-case `err.type === 'entity.parse.failed'` for a clearer
+`"malformed JSON body"` message. Verify with the curl above expecting `400`.
+
+**Why Low / deferred.** No security impact and the process survives; it is purely a
+wrong status code on a client error. Left documented per instruction.
 
 **Rationale / what I chose not to change and why (API):**
 - **API-06 (Won't fix now):** No `cors` middleware means the browser default (same-origin)
