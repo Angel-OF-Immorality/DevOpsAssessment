@@ -1,0 +1,72 @@
+name: Infrastructure
+
+# Terraform lifecycle for infra/terraform. Format + validate run on every PR that
+# touches infra (no cloud creds needed). Plan/apply run on demand and, for apply,
+# behind the same environment approval gate as application deploys.
+on:
+  pull_request:
+    paths: ["infra/terraform/**"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, production]
+        default: dev
+      action:
+        description: plan or apply
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # Static checks — no Azure credentials required.
+  validate:
+    name: Format & validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env: [dev, prod]
+    defaults:
+      run:
+        working-directory: infra/terraform/environments/${{ matrix.env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format check
+        run: terraform fmt -check -recursive ../..
+      - name: Init (no backend)
+        run: terraform init -backend=false -input=false
+      - name: Validate
+        run: terraform validate
+
+  # Plan/apply against a real subscription; apply is gated by the environment.
+  deploy:
+    name: Terraform ${{ inputs.action }} (${{ inputs.environment }})
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.action == 'apply' && inputs.environment || '' }}
+    defaults:
+      run:
+        working-directory: infra/terraform/environments/${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Init
+        run: terraform init -backend-config=backend.hcl
+      - name: Plan
+        run: terraform plan -var-file=terraform.tfvars -out=tfplan
+      - name: Apply
+        if: inputs.action == 'apply'
+        run: terraform apply -input=false tfplan

@@ -232,4 +232,22 @@ treated as a draft until proven against the running system.
   to the docs index.
 - **Verified:** Human-reviewed; links resolve to existing ADRs/docs.
 
+### 2026-08-11 — Step 4 CI/CD: `feat/cicd-pipeline` (ADR-0006)
+- **Asked:** Design/improve the CI/CD workflow (Test→Build→Scan→Containerize→Deploy→
+  Verify) and explain multi-env, prod controls, env config, approvals/gates, failed
+  deploys, rollback.
+- **AI did:** Replaced `deploy.yml` with `ci.yml` (test incl. compose integration smoke
+  test, security scan: audit/gitleaks/hadolint/Trivy, build+image scan+SBOM), `cd.yml`
+  (build-once, Trivy-gate, push SHA, promote dev→prod), a reusable `deploy-env.yml`
+  (deploy+verify+**rollback**), and `infra.yml` (Terraform fmt/validate + gated
+  plan/apply). Added `scripts/smoke-test.sh` (shared by CI test + CD verify). Added
+  `ignore_changes` on the container image so Terraform owns config and CD owns the image.
+  Wrote `docs/CICD.md` (pipeline + the six approach questions + required GitHub config)
+  and ADR-0006.
+- **Verified (human-visible):** `actionlint` clean on all four workflows (it caught a
+  real `needs` bug, fixed); `shellcheck` clean on the smoke test; the **smoke test runs
+  5/5 green against the live docker compose stack** (the exact CI/CD logic);
+  `terraform validate` still clean after the `ignore_changes` edit. Not run: the deploy
+  jobs (no live Azure; not required).
+
 <!-- Append new entries above this line as work proceeds. -->

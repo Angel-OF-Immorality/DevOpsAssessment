@@ -49,6 +49,7 @@ status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Wo
 | `fix/deps-docker-cicd` | DEP-02, DOCK-01/02/03/04/05, CICD-01/02/03 | ✅ Fixed & verified |
 | `build/docker-multistage` | Multi-stage image (was deferred) | ✅ Fixed & verified |
 | `feat/production-container` | Step 2 Containerization: distroless, non-root, read-only, file secrets, /healthz, tini, limits (ADR-0004, CONTAINERIZATION.md) | ✅ Done & verified |
+| `feat/cicd-pipeline` | Step 4 CI/CD: ci/cd/deploy-env/infra workflows, image Trivy scan (CICD-05 image-scan half), gated promotion, rollback (ADR-0006, CICD.md) | ✅ Done; SHA-pin actions still ⏸️ |
 | `feat/otp-delivery-placeholder` | Real SMS delivery → explicit placeholder (`sms.js`) | ✅ Placeholder in place |
 | — | API-07 (malformed JSON → 500) | 📝 Documented, **not fixed** per instruction |
 | — | AUTH-06, API-06, NODE-06, DATA (txns), CICD-04/05, OAuth | 🚫/⏸️ per rationale below |

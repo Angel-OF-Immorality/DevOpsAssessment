@@ -131,4 +131,11 @@ resource "azurerm_container_app" "this" {
       concurrent_requests = var.scale_concurrent_requests
     }
   }
+
+  # Terraform owns the app's configuration; the CD pipeline owns the running
+  # image tag (it deploys by SHA via `az containerapp update`). Ignoring the
+  # image here prevents Terraform from reverting a deploy on the next apply.
+  lifecycle {
+    ignore_changes = [template[0].container[0].image]
+  }
 }

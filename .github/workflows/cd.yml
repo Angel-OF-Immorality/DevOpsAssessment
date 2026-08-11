@@ -1,0 +1,99 @@
+name: CD
+
+# Continuous delivery. Build/scan/push the image ONCE, then promote that exact
+# artifact through environments: dev automatically, production behind an approval
+# gate. Manual runs can target a specific environment and image tag.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        type: choice
+        options: [dev, production]
+        default: dev
+      image_tag:
+        description: Image tag/SHA to deploy (default = current commit)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ------------------------------------------------ Containerize (once) -------
+  build-push:
+    name: Build, scan & push
+    runs-on: ubuntu-latest
+    # No `environment:` here → uses repo-level secrets/vars for the CI push
+    # identity (AcrPush on the SHARED registry). Build once, deploy many.
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+    env:
+      IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/vexar-fleet-ping
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        name: Resolve image tag
+        run: echo "tag=${{ inputs.image_tag || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: ACR login
+        run: az acr login --name ${{ vars.ACR_NAME }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+
+      # Gate: a HIGH/CRITICAL vulnerability blocks the push (and the deploy).
+      - name: Image vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Push image (immutable SHA tag)
+        run: docker push ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+
+  # -------------------------------------------------------- Deploy dev --------
+  deploy-dev:
+    name: Deploy dev
+    needs: build-push
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: dev
+      image_tag: ${{ needs.build-push.outputs.image_tag }}
+    secrets: inherit
+
+  # ------------------------------------------------- Deploy production --------
+  # Runs after dev succeeds. The `production` GitHub Environment has required
+  # reviewers, so this pauses for manual approval before it starts.
+  deploy-production:
+    name: Deploy production
+    needs: [build-push, deploy-dev]
+    if: github.event_name == 'push' || inputs.environment == 'production'
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: production
+      image_tag: ${{ needs.build-push.outputs.image_tag }}
+    secrets: inherit

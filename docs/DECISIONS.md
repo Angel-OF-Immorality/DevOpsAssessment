@@ -136,6 +136,21 @@ Full rationale in [ADR-0005](decisions/0005-azure-architecture-terraform.md) and
 | I6 | **Terraform preferred; `validate`-clean, not `apply`-verified** | No live subscription and none required; validated against azurerm v4.81 for both envs | ✅ |
 | I7 | **Environment separation** by separate state, RG, address space, and sizing (dev burstable/no-HA vs prod HA/geo/purge-protected) | Isolation with no shared mutable state | ✅ |
 
+## 9a. CI/CD pipeline (Step 4)
+
+Full rationale in [ADR-0006](decisions/0006-cicd-pipeline.md) and [CICD.md](CICD.md).
+
+| # | Decision | Why | Status |
+|---|----------|-----|--------|
+| P1 | **Replace `deploy.yml`** with `ci.yml` + `cd.yml` + reusable `deploy-env.yml` + `infra.yml` | The original deployed to prod on every push with no gates; separation makes each concern gate-able | ✅ |
+| P2 | **Build once, promote the same SHA-tagged image** dev → prod | Test what you ship; no per-env rebuilds | ✅ |
+| P3 | **Reusable per-env deploy workflow** | Deploy/verify/rollback logic in one place; envs can't drift in *how* they deploy | ✅ |
+| P4 | **Layered gates**: CI green → Trivy scan → dev verify → required-reviewer approval on prod | Nothing reaches prod unvetted or unapproved | ✅ |
+| P5 | **Verify = the same smoke test** against the deployed URL | One source of truth for "healthy" | ✅ |
+| P6 | **Automatic rollback** to the previously-running image on deploy/verify failure | Fast recovery via retained Container Apps revision | ✅ |
+| P7 | **Terraform owns config; CD owns the image** (`ignore_changes` on image) | Clean separation; image roll is a fast `az containerapp update`, infra changes go through Terraform | ✅ |
+| P8 | **OIDC + environment-scoped GitHub secrets/vars** for per-env config | No stored cloud/registry passwords; env-specific values without code changes | ✅ |
+
 ## 10. ADR index
 
 | ADR | Title |
@@ -145,5 +160,6 @@ Full rationale in [ADR-0005](decisions/0005-azure-architecture-terraform.md) and
 | [0003](decisions/0003-otp-auth-flow.md) | Real OTP verification and endpoint authorization |
 | [0004](decisions/0004-production-container.md) | Production containerization |
 | [0005](decisions/0005-azure-architecture-terraform.md) | Azure architecture and IaC (Terraform, Container Apps) |
+| [0006](decisions/0006-cicd-pipeline.md) | CI/CD pipeline |
 
 _Last updated: 2026-08-11._

@@ -9,6 +9,7 @@ Living documentation for the VexarDrive Fleet Ping Service assessment.
 | [`AI_USAGE.md`](AI_USAGE.md) | AI-usage declaration, logged as work happens (required by assessment rules). |
 | [`CONTAINERIZATION.md`](CONTAINERIZATION.md) | Production container setup mapped to the brief's seven areas, with verification. |
 | [`../infra/terraform/`](../infra/terraform/) | Azure infrastructure as Terraform (Container Apps, PostgreSQL, Key Vault, networking, IAM, monitoring, dev/prod). |
+| [`CICD.md`](CICD.md) | CI/CD pipeline (Test→Build→Scan→Containerize→Deploy→Verify), multi-env promotion, gates, rollback. |
 | [`decisions/`](decisions/) | Architecture Decision Records (ADRs). |
 | [`evidence/`](evidence/) | Captured proof (curl output, logs) backing the register. |
 
