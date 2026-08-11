@@ -223,4 +223,13 @@ treated as a draft until proven against the running system.
   two provider deprecations along the way). Not run: `terraform apply` (no live
   subscription; not required).
 
+### 2026-08-11 — Consolidated decision log: `docs/decision-log`
+- **Asked:** Document all decisions made in a file.
+- **AI did:** Wrote [`docs/DECISIONS.md`](DECISIONS.md) — a single canonical log of every
+  decision across all steps (process/governance, audit, remediation, auth, reliability,
+  containerization, infrastructure), including a consolidated "deliberate non-actions"
+  and "deferred" table, cross-referencing the five ADRs and the issue register. Added it
+  to the docs index.
+- **Verified:** Human-reviewed; links resolve to existing ADRs/docs.
+
 <!-- Append new entries above this line as work proceeds. -->

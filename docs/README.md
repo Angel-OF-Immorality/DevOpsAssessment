@@ -4,6 +4,7 @@ Living documentation for the VexarDrive Fleet Ping Service assessment.
 
 | Doc | Purpose |
 | --- | ------- |
+| [`DECISIONS.md`](DECISIONS.md) | **Consolidated decision log** — every decision across all steps, with rationale, cross-referencing the ADRs and register. |
 | [`ISSUES.md`](ISSUES.md) | Issue register — every finding with severity × likelihood, disposition, and "what I chose not to change and why". |
 | [`AI_USAGE.md`](AI_USAGE.md) | AI-usage declaration, logged as work happens (required by assessment rules). |
 | [`CONTAINERIZATION.md`](CONTAINERIZATION.md) | Production container setup mapped to the brief's seven areas, with verification. |
