@@ -80,4 +80,17 @@ treated as a draft until proven against the running system.
   tracked source. Note: SQL injection, no-OTP, and open endpoints are **still present**
   here by design — they are fixed in the `fix/data-layer` and `fix/auth` branches.
 
+### 2026-08-11 — Step 2 remediation: `fix/data-layer`
+- **Asked:** Continue fixing (priority order).
+- **AI did:** Added `db.js` (shared `pg.Pool`, `max: 10`, connection timeout, pool
+  error handler). Rewrote all three routes to use the pool. **Parameterized the login
+  query** (`WHERE phone = $1`) — kills the SQL injection. Replaced `SELECT *` with
+  explicit columns; added `try/catch` to login & admin (no more skipped `client.end()`
+  / crash-on-DB-error). Fixes AUTH-02/DATA-01, DATA-02, DATA-04, DATA-05.
+- **Verified (human-visible):** SQLi payloads `' OR '1'='1` and `UNION SELECT ...` now
+  return **401** (were 200 + token); legit phone still returns a token; unknown phone
+  401; ping still persists. 25 concurrent pings used only **8** DB connections (pool
+  cap 10) vs 25 connect/teardowns before. OTP-not-verified (AUTH-01) and open endpoints
+  (AUTH-03/04) intentionally remain — next branch.
+
 <!-- Append new entries above this line as work proceeds. -->
