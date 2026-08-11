@@ -8,6 +8,7 @@
 
 const { Pool } = require("pg");
 const config = require("./config");
+const logger = require("./logger");
 
 const pool = new Pool({
   host: config.db.host,
@@ -23,7 +24,7 @@ const pool = new Pool({
 // A pool-level error handler prevents an idle-client error from becoming an
 // unhandled 'error' event that crashes the process.
 pool.on("error", (err) => {
-  console.error("Unexpected idle client error in pg pool:", err);
+  logger.error("unexpected idle client error in pg pool", { err: err.message });
 });
 
 module.exports = {

@@ -22,7 +22,7 @@ WORKDIR /app
 # Only resolved production deps + application source. Schema/compose/docs never
 # belong in a runtime image and are excluded here (and via .dockerignore).
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json server.js config.js db.js auth.js otp.js sms.js validate.js healthcheck.js ./
+COPY package.json server.js config.js db.js auth.js otp.js sms.js validate.js logger.js healthcheck.js ./
 
 # Run as a non-root UID — distroless defaults to root (65532 = the 'nonroot' user).
 USER 65532:65532

@@ -12,6 +12,7 @@ Living documentation for the VexarDrive Fleet Ping Service assessment.
 | [`CICD.md`](CICD.md) | CI/CD pipeline (Test→Build→Scan→Containerize→Deploy→Verify), multi-env promotion, gates, rollback. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Architecture diagram of the Azure setup and how the major components interact. |
 | [`SECURITY.md`](SECURITY.md) | Security model — secrets, Key Vault, managed identity, RBAC, service-to-service, network boundaries (public vs private). |
+| [`OPERATIONS.md`](OPERATIONS.md) | Operations & troubleshooting — health/readiness endpoints, structured logging, metrics, alerts (what/condition/why), runbook. |
 | [`decisions/`](decisions/) | Architecture Decision Records (ADRs). |
 | [`evidence/`](evidence/) | Captured proof (curl output, logs) backing the register. |
 

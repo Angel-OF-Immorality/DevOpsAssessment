@@ -108,18 +108,20 @@ resource "azurerm_container_app" "this" {
         value = var.app_insights_connection_string
       }
 
-      # Liveness: is the process up? Readiness: is the DB reachable (/healthz)?
+      # Liveness (/healthz): is the process up? Restarts the replica on failure —
+      # deliberately no dependency checks. Readiness (/readyz): is the DB reachable?
+      # Drains the replica from rotation on failure without restarting it.
       liveness_probe {
         transport        = "HTTP"
         port             = var.container_port
-        path             = "/"
+        path             = "/healthz"
         initial_delay    = 10
         interval_seconds = 30
       }
       readiness_probe {
         transport               = "HTTP"
         port                    = var.container_port
-        path                    = "/healthz"
+        path                    = "/readyz"
         interval_seconds        = 10
         success_count_threshold = 1
       }

@@ -23,7 +23,8 @@ docker compose up --build -d
 docker compose exec -T db psql -U vexaradmin -d vexar_fleet < schema.sql
 ```
 
-The app listens on `:3000`; `GET /healthz` reports readiness.
+The app listens on `:3000`; `GET /healthz` is liveness and `GET /readyz` is readiness
+(see [OPERATIONS.md](OPERATIONS.md)).
 
 ## The seven areas
 
@@ -71,7 +72,8 @@ The app listens on `:3000`; `GET /healthz` reports readiness.
   from the image and present only at runtime.
 
 ### 6. Container health
-- **`/healthz`** performs a `SELECT 1` → distinguishes "serving" from "degraded".
+- **`/healthz`** (liveness, no deps) and **`/readyz`** (readiness, `SELECT 1`) — the
+  container `HEALTHCHECK` uses liveness; ACA uses both (see [OPERATIONS.md](OPERATIONS.md)).
 - **`healthcheck.js`** is shell-free (distroless has no `/bin/sh`) and wired via an
   exec-form `HEALTHCHECK`.
 - Compose gates the app on `db` via `depends_on: condition: service_healthy`.

@@ -5,11 +5,13 @@
 const express = require("express");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const { randomUUID } = require("crypto");
 
 const config = require("./config");
 const db = require("./db");
 const otp = require("./otp");
 const sms = require("./sms");
+const logger = require("./logger");
 const { signToken, requireAuth, requireAdmin } = require("./auth");
 const { validatePing } = require("./validate");
 
@@ -38,20 +40,52 @@ const authLimiter = rateLimit({
 app.use(globalLimiter);
 app.use("/api/auth", authLimiter);
 
+// --- Request logging ---------------------------------------------------
+// Attach a correlation id (honouring an inbound x-request-id) and log one
+// structured line per completed request. Probe endpoints are skipped to avoid
+// flooding logs; request bodies are never logged (they can contain secrets).
+app.use((req, res, next) => {
+  req.id = req.headers["x-request-id"] || randomUUID();
+  res.setHeader("x-request-id", req.id);
+  if (req.path === "/healthz" || req.path === "/readyz") return next();
+
+  const start = process.hrtime.bigint();
+  res.on("finish", () => {
+    const durationMs = Math.round(Number(process.hrtime.bigint() - start) / 1e6);
+    logger.info("request", {
+      requestId: req.id,
+      method: req.method,
+      path: req.path,
+      status: res.statusCode,
+      durationMs,
+    });
+  });
+  next();
+});
+
 // --- Routes ------------------------------------------------------------
 
 app.get("/", (req, res) => {
   res.send("VexarDrive Fleet Ping Service is running");
 });
 
-// Health/readiness probe (unauthenticated). Confirms the process is up AND the
-// database is reachable, so an orchestrator can tell "serving" from "degraded".
-app.get("/healthz", async (req, res) => {
+// Liveness (unauthenticated): is the process up and serving? Deliberately does
+// NO dependency checks — a failing liveness probe means "restart me", so it must
+// not fail just because the database is briefly unavailable.
+app.get("/healthz", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+// Readiness (unauthenticated): can the process serve traffic right now? Checks
+// the database. A failing readiness probe means "stop routing traffic to me",
+// not "restart me" — so a DB blip drains this replica instead of crash-looping.
+app.get("/readyz", async (req, res) => {
   try {
     await db.query("SELECT 1");
-    res.json({ status: "ok" });
+    res.json({ status: "ready" });
   } catch (err) {
-    res.status(503).json({ status: "degraded" });
+    logger.warn("readiness check failed", { requestId: req.id, err: err.message });
+    res.status(503).json({ status: "not-ready" });
   }
 });
 
@@ -71,7 +105,7 @@ app.post("/api/fleet/ping", requireAuth, async (req, res) => {
     );
     res.json({ status: "ok" });
   } catch (err) {
-    console.error(err);
+    logger.error("request handler error", { requestId: req.id, err: err.message });
     res.status(500).json({ error: "insert failed" });
   }
 });
@@ -104,7 +138,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
 
     return res.json(body);
   } catch (err) {
-    console.error(err);
+    logger.error("request handler error", { requestId: req.id, err: err.message });
     return res.status(500).json({ error: "could not process request" });
   }
 });
@@ -132,7 +166,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     return res.json({ token: signToken(rows[0]) });
   } catch (err) {
-    console.error(err);
+    logger.error("request handler error", { requestId: req.id, err: err.message });
     return res.status(500).json({ error: "login failed" });
   }
 });
@@ -145,7 +179,7 @@ app.get("/api/admin/drivers", requireAuth, requireAdmin, async (req, res) => {
     );
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
+    logger.error("request handler error", { requestId: req.id, err: err.message });
     res.status(500).json({ error: "query failed" });
   }
 });
@@ -161,7 +195,7 @@ app.use((req, res) => {
 // anything passed to next(err); async routes also try/catch locally (NODE-02).
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error("Unhandled route error:", err);
+  logger.error("unhandled route error", { requestId: req.id, err: err.message, stack: err.stack });
   if (res.headersSent) return next(err);
   res.status(500).json({ error: "internal server error" });
 });
@@ -170,7 +204,7 @@ app.use((err, req, res, next) => {
 
 const PORT = config.port;
 const server = app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+  logger.info("server started", { port: PORT });
 });
 
 // Bound timeouts so a stuck client or DB can't tie up a socket forever (NODE-05).
@@ -184,19 +218,19 @@ let shuttingDown = false;
 function shutdown(signal, exitCode = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`${signal} received — shutting down gracefully`);
+  logger.info("shutting down gracefully", { signal });
   server.close(async () => {
     try {
       await db.pool.end();
     } catch (e) {
-      console.error("Error draining DB pool:", e);
+      logger.error("error draining db pool", { err: e.message });
     }
-    console.log("Shutdown complete");
+    logger.info("shutdown complete");
     process.exit(exitCode);
   });
   // Hard cap so a hung close doesn't block forever.
   setTimeout(() => {
-    console.error("Forced shutdown after timeout");
+    logger.error("forced shutdown after timeout");
     process.exit(1);
   }, 10_000).unref();
 }
@@ -208,11 +242,11 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 // orchestrator restarts a fresh process instead of the app limping on in an
 // unknown state. Pairs with the container restart policy (DOCK-05).
 process.on("unhandledRejection", (reason) => {
-  console.error("Unhandled promise rejection:", reason);
+  logger.error("unhandled promise rejection", { reason: String(reason) });
   shutdown("unhandledRejection", 1);
 });
 process.on("uncaughtException", (err) => {
-  console.error("Uncaught exception:", err);
+  logger.error("uncaught exception", { err: err.message, stack: err.stack });
   shutdown("uncaughtException", 1);
 });
 

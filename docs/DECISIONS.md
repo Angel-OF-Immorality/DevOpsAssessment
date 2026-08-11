@@ -151,6 +151,17 @@ Full rationale in [ADR-0006](decisions/0006-cicd-pipeline.md) and [CICD.md](CICD
 | P7 | **Terraform owns config; CD owns the image** (`ignore_changes` on image) | Clean separation; image roll is a fast `az containerapp update`, infra changes go through Terraform | ✅ |
 | P8 | **OIDC + environment-scoped GitHub secrets/vars** for per-env config | No stored cloud/registry passwords; env-specific values without code changes | ✅ |
 
+## 9b. Observability & operations (Step 7)
+
+Full rationale in [ADR-0007](decisions/0007-observability-operations.md) and [OPERATIONS.md](OPERATIONS.md).
+
+| # | Decision | Why | Status |
+|---|----------|-----|--------|
+| O1 | **Split liveness (`/healthz`, no deps) and readiness (`/readyz`, DB check)** | A liveness probe that checks the DB would restart-storm all replicas on a DB blip; the split restarts vs drains correctly | ✅ verified (DB down → healthz 200, readyz 503, no crash loop) |
+| O2 | **Structured JSON-lines logging** with per-request correlation id (`requestId` / `x-request-id`) | Queryable in Log Analytics without parse rules; client reports traceable end-to-end; no secrets/bodies logged | ✅ |
+| O3 | **Metrics/alerts via Azure Monitor** from logs + platform + DB + KV | A defined, actionable alert catalogue (what/condition/why) | ✅ documented |
+| O4 | **~30-line dependency-free logger, not pino/winston; App Insights SDK deferred** | Sufficient for this service; stdout JSON → Log Analytics covers it; SDK is a later add (conn string already wired) | ✅ / ⏸️ |
+
 ## 10. ADR index
 
 | ADR | Title |
@@ -161,5 +172,6 @@ Full rationale in [ADR-0006](decisions/0006-cicd-pipeline.md) and [CICD.md](CICD
 | [0004](decisions/0004-production-container.md) | Production containerization |
 | [0005](decisions/0005-azure-architecture-terraform.md) | Azure architecture and IaC (Terraform, Container Apps) |
 | [0006](decisions/0006-cicd-pipeline.md) | CI/CD pipeline |
+| [0007](decisions/0007-observability-operations.md) | Observability & operations |
 
 _Last updated: 2026-08-11._

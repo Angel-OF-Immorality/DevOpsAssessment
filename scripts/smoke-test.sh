@@ -34,11 +34,11 @@ check() {
 
 echo "Smoke test against ${BASE_URL}"
 
-# 1) Wait for readiness (DB-backed /healthz).
-echo "Waiting for /healthz to report ready ..."
+# 1) Wait for readiness (DB-backed /readyz).
+echo "Waiting for /readyz to report ready ..."
 ready=""
 for _ in $(seq 1 "${RETRIES}"); do
-  if [ "$(http_code "${BASE_URL}/healthz")" = "200" ]; then
+  if [ "$(http_code "${BASE_URL}/readyz")" = "200" ]; then
     ready="yes"
     break
   fi
@@ -53,8 +53,11 @@ fi
 check "GET / returns 200" \
   200 "$(http_code "${BASE_URL}/")"
 
-check "GET /healthz returns 200 (DB reachable)" \
+check "GET /healthz returns 200 (liveness)" \
   200 "$(http_code "${BASE_URL}/healthz")"
+
+check "GET /readyz returns 200 (readiness, DB reachable)" \
+  200 "$(http_code "${BASE_URL}/readyz")"
 
 check "POST /api/fleet/ping without a token is rejected (401)" \
   401 "$(http_code -X POST "${BASE_URL}/api/fleet/ping" -H 'Content-Type: application/json' -d '{}')"

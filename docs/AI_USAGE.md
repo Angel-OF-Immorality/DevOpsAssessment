@@ -275,4 +275,22 @@ treated as a draft until proven against the running system.
 - **Verified:** Rendered the Mermaid with mermaid-cli (validates syntax) → clean PNG;
   reviewed the image for clarity.
 
+### 2026-08-11 — Step 7 Operations & observability: `feat/observability` (ADR-0007)
+- **Asked:** Define how to operate/troubleshoot in prod — health + readiness endpoints,
+  structured logging, and the metrics/logs/alerts that matter (what/condition/why per
+  alert). Two of the three "must include" items were real gaps, so I implemented them.
+- **AI did:** Added [`logger.js`](../logger.js) (structured JSON-lines, correlation id)
+  and wired request logging + `logger.*` throughout (server.js, db.js). **Split the
+  probes:** `/healthz` = liveness (no deps), new `/readyz` = readiness (DB check); updated
+  the ACA probes (liveness→/healthz, readiness→/readyz), the smoke test, and the
+  Dockerfile COPY list (added logger.js). Wrote [`OPERATIONS.md`](OPERATIONS.md) (endpoint
+  semantics, structured logging + KQL, metrics, a 10-alert catalogue with
+  what/condition/why, a troubleshooting runbook, procedures) and ADR-0007.
+- **Verified (human-visible):** `node --check`/`shellcheck`/`terraform validate` clean;
+  live stack shows **structured JSON logs** (server-started + per-request with
+  requestId/status/durationMs); smoke test **6/6** (now incl. /healthz + /readyz);
+  **key demo** — with the DB stopped, `/healthz`→200 while `/readyz`→503 and the app does
+  **not** crash-loop, then `/readyz` recovers when the DB returns. (Also caught a real
+  bug: logger.js was missing from the Dockerfile COPY list — fixed.)
+
 <!-- Append new entries above this line as work proceeds. -->
