@@ -293,4 +293,15 @@ treated as a draft until proven against the running system.
   **not** crash-loop, then `/readyz` recovers when the DB returns. (Also caught a real
   bug: logger.js was missing from the Dockerfile COPY list — fixed.)
 
+### 2026-08-11 — Final report: `docs/final-report`
+- **Asked:** Write a plain-language engineering report covering initial assessment,
+  issues, changes, architecture, trade-offs, security, database, deployment, monitoring,
+  assumptions/constraints, known limitations, cost, scalability, and next steps; briefly
+  note (one line) how complex errors were found.
+- **AI did:** Wrote [`REPORT.md`](../REPORT.md) at the repo root covering all sections in
+  simple language, with one-line "how I found it" notes for the non-obvious issues
+  (crash-on-request, SQLi, no-OTP, admin dump, API-07). Added a deliverables pointer to
+  the root README. Synthesis of the whole assessment — no code changed.
+- **Verified:** All cross-reference links resolve.
+
 <!-- Append new entries above this line as work proceeds. -->

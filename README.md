@@ -1,5 +1,9 @@
 # Fleet Ping Service
 
+> **Assessment deliverables:** see **[REPORT.md](REPORT.md)** for the engineering write-up,
+> and **[docs/](docs/)** for the decision log, ADRs, issue register, security model,
+> architecture diagram, CI/CD, and operations runbook.
+
 The Fleet Ping Service is a Node.js/Express backend service used to receive vehicle location updates and handle driver authentication.
 
 The service uses PostgreSQL for persistent storage and is containerized using Docker.
