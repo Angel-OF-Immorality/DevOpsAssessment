@@ -263,4 +263,16 @@ treated as a draft until proven against the running system.
   Added it to the docs index. **No application/infra code changed** (per instruction).
 - **Verified:** All 13 cross-reference links resolve to existing files.
 
+### 2026-08-11 — Architecture diagram: `docs/architecture-diagram`
+- **Asked:** Create a short architecture diagram of the proposed Azure setup showing how
+  the major components interact (clients, ingress, compute, PostgreSQL, Key Vault,
+  identity, networking, monitoring, CI/CD).
+- **AI did:** Added [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) with a Mermaid diagram
+  covering all nine components and their interactions (request path, CI/CD path, MI
+  least-privilege grants, TLS service-to-service, private endpoints, telemetry), plus a
+  short "how to read it" and public-vs-private note. Committed a rendered PNG
+  (`docs/images/architecture.png`) as a fallback. No code changed.
+- **Verified:** Rendered the Mermaid with mermaid-cli (validates syntax) → clean PNG;
+  reviewed the image for clarity.
+
 <!-- Append new entries above this line as work proceeds. -->
