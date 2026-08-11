@@ -1,0 +1,6 @@
+# Copy to backend.hcl and fill in, then: terraform init -backend-config=backend.hcl
+# The storage account + container are provisioned once, out-of-band (bootstrap).
+resource_group_name  = "rg-tfstate"
+storage_account_name = "sttfstatevexar"
+container_name       = "tfstate"
+key                  = "dev.terraform.tfstate"
