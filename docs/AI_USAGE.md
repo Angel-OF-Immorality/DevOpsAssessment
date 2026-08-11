@@ -250,4 +250,17 @@ treated as a draft until proven against the running system.
   `terraform validate` still clean after the `ignore_changes` edit. Not run: the deploy
   jobs (no live Azure; not required).
 
+### 2026-08-11 — Step 5 Security model: `docs/security-model`
+- **Asked:** Design a security model for the app + infra (secrets, Key Vault, managed
+  identity, RBAC, service-to-service, env config) and define network boundaries
+  (public vs private, secured comms); no app changes — document in a separate file.
+- **AI did:** Wrote [`docs/SECURITY.md`](SECURITY.md) — principles, secret lifecycle,
+  Key Vault posture, user-assigned managed identity, least-privilege Azure + app RBAC,
+  authenticated+encrypted service-to-service matrix, per-env config/secret isolation, a
+  network trust-zone diagram with a public/private table, "no secrets in repo/images"
+  controls, and a residual-risk table. Synthesizes what's already implemented (config.js
+  _FILE, Terraform KV/MI/RBAC, private endpoints, file secrets, gitleaks) into one model.
+  Added it to the docs index. **No application/infra code changed** (per instruction).
+- **Verified:** All 13 cross-reference links resolve to existing files.
+
 <!-- Append new entries above this line as work proceeds. -->

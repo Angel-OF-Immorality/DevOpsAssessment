@@ -10,6 +10,7 @@ Living documentation for the VexarDrive Fleet Ping Service assessment.
 | [`CONTAINERIZATION.md`](CONTAINERIZATION.md) | Production container setup mapped to the brief's seven areas, with verification. |
 | [`../infra/terraform/`](../infra/terraform/) | Azure infrastructure as Terraform (Container Apps, PostgreSQL, Key Vault, networking, IAM, monitoring, dev/prod). |
 | [`CICD.md`](CICD.md) | CI/CD pipeline (Test→Build→Scan→Containerize→Deploy→Verify), multi-env promotion, gates, rollback. |
+| [`SECURITY.md`](SECURITY.md) | Security model — secrets, Key Vault, managed identity, RBAC, service-to-service, network boundaries (public vs private). |
 | [`decisions/`](decisions/) | Architecture Decision Records (ADRs). |
 | [`evidence/`](evidence/) | Captured proof (curl output, logs) backing the register. |
 
