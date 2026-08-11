@@ -4,24 +4,63 @@ on:
   push:
     branches: [main]
 
+# Least-privilege token; `id-token: write` enables OIDC federation to Azure/ACR
+# so we don't store long-lived cloud/registry credentials (CICD-03).
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
-  deploy:
+  # --- Gate: nothing ships unless these pass (CICD-01) -------------------
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Build Docker image
-        run: docker build -t vexar-fleet-ping:latest .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
 
-      - name: Push to registry
+      - name: Install (reproducible)
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Test
+        run: npm test
+
+      - name: Build image (verify it builds)
+        run: docker build -t vexar-fleet-ping:ci .
+
+  deploy:
+    needs: verify # deploy only if verify passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # OIDC login — short-lived credentials, no stored secrets (CICD-03).
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name vexaracr
+
+      # Immutable, traceable tag = the commit SHA (was :latest — CICD-02).
+      - name: Build and push image
         run: |
-          echo "${{ secrets.ACR_PASSWORD }}" | docker login vexaracr.azurecr.io -u vexaradmin --password-stdin
-          docker tag vexar-fleet-ping:latest vexaracr.azurecr.io/vexar-fleet-ping:latest
-          docker push vexaracr.azurecr.io/vexar-fleet-ping:latest
+          IMAGE="vexaracr.azurecr.io/vexar-fleet-ping:${GITHUB_SHA}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
 
       - name: Deploy to Azure Container Apps
         run: |
           az containerapp update \
             --name vexar-fleet-ping \
             --resource-group vexar-prod-rg \
-            --image vexaracr.azurecr.io/vexar-fleet-ping:latest
+            --image "vexaracr.azurecr.io/vexar-fleet-ping:${GITHUB_SHA}"

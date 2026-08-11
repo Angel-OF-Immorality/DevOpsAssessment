@@ -136,4 +136,29 @@ treated as a draft until proven against the running system.
   → **400** with details, valid ping → 200; 25 rapid auth calls → exactly **20×200
   then 5×429**.
 
+### 2026-08-11 — Step 2 remediation: `fix/deps-docker-cicd`
+- **Asked:** Continue fixing (priority order).
+- **AI did:** **Dockerfile** — pinned base to `node:22-bookworm-slim` **by digest**
+  (was `node:latest`), `npm ci --omit=dev` from the committed lockfile, copy manifests
+  first for caching, run as non-root `USER node`, dropped `EXPOSE 22`, added a
+  `HEALTHCHECK` (DOCK-01/02/03/04/05, DEP-02). **Compose** — `restart: unless-stopped`
+  on app (DOCK-05 / NODE-03). **CI/CD** — split into a `verify` gate (`npm ci`,
+  `npm audit --audit-level=high`, `npm test`, image build) that `deploy` depends on;
+  immutable `${GITHUB_SHA}` image tag (was `:latest`); Azure **OIDC** login + least-
+  privilege `permissions` (CICD-01/02/03).
+- **Verified (human-visible):** Image builds via `npm ci`; container runs as `node`
+  (non-root), Node **v22** (was v26), healthcheck `healthy`. **Auto-recovery proven** —
+  an in-container SIGTERM makes the app self-exit and the restart policy brings it back:
+  `RestartCount` 0→1, healthy again, `GET /` 200 (previously a crash meant a permanent
+  outage). `npm audit` → 0 vulnerabilities; `npm ci` lockfile check passes.
+
+## Deferred / not done (recorded honestly)
+- **SEC-03** git-history scrub (`git filter-repo`/BFG) — rotate-first done; history
+  rewrite deferred (disruptive on shared history).
+- **AUTH-05** refresh-token/session store; **CICD-04** ACR OIDC (registry cred still
+  possible), **CICD-05** SHA-pin actions + image (Trivy) scan; multi-stage image;
+  real SMS OTP delivery. All tracked in `ISSUES.md`.
+- **Won't-fix (by design):** AUTH-06 (no passwords), API-06 (CORS fail-closed),
+  NODE-06 (no blocking work), auth→OAuth rewrite.
+
 <!-- Append new entries above this line as work proceeds. -->

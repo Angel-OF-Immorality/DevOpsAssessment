@@ -1,6 +1,7 @@
 services:
   app:
     build: .
+    restart: unless-stopped # auto-recover if the process exits (DOCK-05 / NODE-03)
     ports:
       - "3000:3000"
     environment:
