@@ -27,6 +27,7 @@ if (missing.length > 0) {
 }
 
 const config = {
+  env: process.env.NODE_ENV || "development",
   port: readInt("PORT", 3000),
   db: {
     host: process.env.DB_HOST,
@@ -36,6 +37,15 @@ const config = {
     database: process.env.DB_NAME,
   },
   jwtSecret: process.env.JWT_SECRET,
+  // Short-lived by default (was 30d). Tune per fleet operational needs.
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1h",
+  otp: {
+    ttlSeconds: readInt("OTP_TTL_SECONDS", 300), // 5 minutes
+    maxAttempts: readInt("OTP_MAX_ATTEMPTS", 5),
+    // Server-side pepper for hashing OTP codes. Falls back to JWT_SECRET so no
+    // extra required var; set OTP_PEPPER separately in production if preferred.
+    pepper: process.env.OTP_PEPPER || process.env.JWT_SECRET,
+  },
 };
 
 module.exports = config;

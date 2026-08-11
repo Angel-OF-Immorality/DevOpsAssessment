@@ -93,4 +93,22 @@ treated as a draft until proven against the running system.
   cap 10) vs 25 connect/teardowns before. OTP-not-verified (AUTH-01) and open endpoints
   (AUTH-03/04) intentionally remain — next branch.
 
+### 2026-08-11 — Step 2 remediation: `fix/auth` (see ADR-0003)
+- **Asked:** Continue fixing (priority order).
+- **AI did:** Implemented a real two-step OTP flow. New `POST /api/auth/request-otp`
+  generates a 6-digit code, stores only its HMAC-SHA256 hash (5-min expiry, attempt
+  cap, single-use), delivery stubbed (dev returns `devCode`, prod does not);
+  enumeration-resistant response. Rewrote `POST /api/auth/login` to verify the code
+  before issuing a token. Added `auth.js` (`signToken`, `requireAuth`, `requireAdmin`),
+  a minimal `is_admin` flag, shortened JWT to a configurable **1h** (was 30d), and
+  protected `/api/fleet/ping` (requireAuth) and `/api/admin/drivers` (requireAuth +
+  requireAdmin). Also added the DATA-03 `fleet_pings` index. Schema updated
+  idempotently. Fixes AUTH-01/03/04/05 and DATA-03.
+- **Verified (human-visible):** Container (prod mode) — ping & admin without a token →
+  **401** (were open); request-otp leaks no code and is identical for unknown numbers.
+  Local (dev mode) full path — request-otp → devCode → wrong OTP 401 → correct OTP →
+  token → **OTP reuse 401 (single-use)** → ping with token 200 → admin with admin token
+  lists drivers → token lifetime **60 min**, `isAdmin:true`. Authz boundary —
+  **non-admin driver → admin endpoint 403**; garbage token 401; unknown-phone login 401.
+
 <!-- Append new entries above this line as work proceeds. -->
