@@ -1,0 +1,20 @@
+# Assessment Documentation
+
+Living documentation for the VexarDrive Fleet Ping Service assessment.
+
+| Doc | Purpose |
+| --- | ------- |
+| [`ISSUES.md`](ISSUES.md) | Issue register — every finding with severity × likelihood, disposition, and "what I chose not to change and why". |
+| [`AI_USAGE.md`](AI_USAGE.md) | AI-usage declaration, logged as work happens (required by assessment rules). |
+| [`decisions/`](decisions/) | Architecture Decision Records (ADRs). |
+| [`evidence/`](evidence/) | Captured proof (curl output, logs) backing the register. |
+
+## Status
+
+- **Step 1 — Application Review (audit only):** complete. See `ISSUES.md`.
+- Remediation (Fix-now items) happens in later steps on `fix/*` / `feat/*` branches.
+
+## Branch / change model
+
+See [ADR-0002](decisions/0002-branch-strategy.md). The pristine starting point is
+tagged **`assessment-baseline`**; audit + docs live on `docs/audit-baseline`.

@@ -1,0 +1,65 @@
+# AI Usage Declaration
+
+The assessment rules require declaring the use of AI assistance. This file is
+maintained **as work happens**, not reconstructed at the end.
+
+## Summary
+
+| Field | Value |
+| ----- | ----- |
+| AI tool | Claude Code (Anthropic), model Claude Sonnet/Opus |
+| Mode of use | Pair-programming assistant: audit, code, docs, tooling |
+| Human oversight | All findings verified against a running stack; all changes reviewed before commit |
+| What AI did NOT do | No secrets invented; no destructive DB actions; no changes committed without human-visible diffs |
+
+## How to read this log
+
+Each entry: what was asked, what the AI did, and how the output was **verified by a
+human** (not taken on faith). Verification is the important column — AI output is
+treated as a draft until proven against the running system.
+
+## Log
+
+### 2026-08-11 — Environment bring-up
+- **Asked:** Clone repo, get it running with `docker compose up`, hit every endpoint.
+- **AI did:** Cloned repo; found no container runtime installed; installed Docker;
+  ran `docker compose up --build`; seeded the local Postgres; curled all endpoints.
+- **Verified:** Human observed real HTTP responses and container logs (captured in
+  `docs/evidence/baseline-behavior.md`). Confirmed the hardcoded DB host is a
+  **fictional** host (`NXDOMAIN`) before running anything, so no real production
+  system could be touched.
+
+### 2026-08-11 — Baseline behavior confirmation (no changes)
+- **Asked:** Confirm baseline behavior before changing anything.
+- **AI did:** Captured status codes / bodies for all four endpoints. To exercise
+  application logic against a real DB (the app ignores the compose DB and points at
+  an unreachable prod host), ran an **isolated copy** of `server.js` with only the
+  DB host redirected — vulnerable logic left byte-identical. Proved: OTP never
+  verified, SQL injection auth bypass, unauthenticated admin PII dump, JWT 30-day
+  HS256 with hardcoded secret, process crash on unhandled rejection.
+- **Verified:** Every claim backed by a captured request/response in
+  `docs/evidence/baseline-behavior.md`. No repo files were modified to do this.
+
+### 2026-08-11 — Living docs scaffolding
+- **Asked:** Create `docs/ISSUES.md`, `docs/decisions/` (ADRs), `docs/AI_USAGE.md`.
+- **AI did:** Created this file, the issue register, ADR directory + first ADRs.
+- **Verified:** Human reviews the content of each file before commit.
+
+### 2026-08-11 — Branch strategy
+- **Asked:** Create a branch strategy (main protected, feature branches) as D4 evidence.
+- **AI did:** Tagged the pristine starting commit as `assessment-baseline`; created
+  feature branch `docs/audit-baseline`; documented the strategy in
+  [ADR-0002](decisions/0002-branch-strategy.md).
+- **Verified:** `git branch` / `git tag` output confirms structure.
+
+### 2026-08-11 — Step 1 Application Review (audit only, no fixes)
+- **Asked:** Pure audit pass across auth, secrets/config, data layer, Node runtime
+  risks, API hygiene, dependencies, deployment. Record each finding with
+  severity × likelihood and a Fix now / Defer / Won't fix decision.
+- **AI did:** Read all source; cross-checked each theoretical issue against the
+  running stack where possible; wrote findings into `docs/ISSUES.md` with an
+  explicit "what I chose not to change and why" column. No source files fixed.
+- **Verified:** Findings with a live proof link back to `docs/evidence/`. Findings
+  that are code-review-only (no runtime proof) are marked as such honestly.
+
+<!-- Append new entries above this line as work proceeds. -->
