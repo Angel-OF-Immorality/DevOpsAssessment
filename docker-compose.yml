@@ -1,35 +1,61 @@
 services:
   app:
     build: .
+    image: vexar-fleet-ping:local
     restart: unless-stopped # auto-recover if the process exits (DOCK-05 / NODE-03)
+    init: true # run under an init (tini): forwards signals + reaps zombies
+    stop_grace_period: 15s # allow graceful drain (app hard-caps its shutdown at 10s)
+    read_only: true # immutable root filesystem — the app writes nothing to disk
+    tmpfs:
+      - /tmp # the only writable path the runtime may need
+    cap_drop:
+      - ALL # drop all Linux capabilities
+    security_opt:
+      - no-new-privileges:true # process can't gain privileges via setuid binaries
     ports:
       - "3000:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
-      # Non-secret topology: the app reaches Postgres over the compose network
-      # via the `db` service name.
+      # Non-secret topology: the app reaches Postgres over the compose network.
       - DB_HOST=db
       - DB_PORT=5432
       - DB_USER=vexaradmin
       - DB_NAME=vexar_fleet
-      # Secrets are interpolated from a gitignored .env file (see .env.example).
-      # The `:?` guard makes compose fail loudly if they are not set.
-      - DB_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
-      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env}
+      # Secrets are delivered as mounted files (see `secrets:` below), NOT as
+      # plaintext env vars. config.js reads <NAME>_FILE if present.
+      - DB_PASSWORD_FILE=/run/secrets/db_password
+      - JWT_SECRET_FILE=/run/secrets/jwt_secret
+    secrets:
+      - db_password
+      - jwt_secret
     depends_on:
       db:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   db:
     image: postgres:15
+    restart: unless-stopped
     # Bind to localhost only — do NOT expose the database to the whole network.
     ports:
       - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_USER=vexaradmin
-      - POSTGRES_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
       - POSTGRES_DB=vexar_fleet
+      # Postgres reads its password from the same mounted secret file.
+      - POSTGRES_PASSWORD_FILE=/run/secrets/db_password
+    secrets:
+      - db_password
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -37,6 +63,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+# File-based secrets (Docker/Compose). Sources are gitignored local files; in a
+# real deployment these come from the platform's secret store (Swarm/K8s/Key Vault).
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
 
 volumes:
   pgdata:

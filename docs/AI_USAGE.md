@@ -182,4 +182,26 @@ treated as a draft until proven against the running system.
   v22; all runtime deps `require()` OK; auth still enforced (ping no-token 401). Final
   image contains no `.git`/`docs`; size ~354 MB.
 
+### 2026-08-11 — Step 2 Containerization: `feat/production-container` (ADR-0004)
+- **Asked:** Prepare the app to run reliably and securely as a production container,
+  optimized for production across seven areas.
+- **AI did:** Reworked the container stack. **Dockerfile** — multi-stage with a
+  **distroless** runtime (`gcr.io/distroless/nodejs22-debian12`, digest-pinned),
+  non-root `USER 65532`, `npm ci --omit=dev --ignore-scripts` + BuildKit cache mount,
+  explicit source copy. **config.js** — added `<NAME>_FILE` secret support (also fixed a
+  latent bug where the OTP pepper fell back to `process.env.JWT_SECRET`, undefined once
+  the secret comes from a file). **server.js/healthcheck.js** — `/healthz` DB-readiness
+  route + shell-free healthcheck. **compose** — file-based Docker secrets for
+  `DB_PASSWORD`/`JWT_SECRET` (Postgres via `POSTGRES_PASSWORD_FILE`), `read_only` + tmpfs,
+  `cap_drop: ALL`, `no-new-privileges`, `init: true` (tini), `stop_grace_period`,
+  CPU/memory + log limits. Wrote ADR-0004 and `docs/CONTAINERIZATION.md` (maps all seven
+  areas). Secret source files are gitignored.
+- **Verified (human-visible):** Image **219 MB**; process runs as **UID 65532** under
+  docker-init; `ReadonlyRootfs: true`, `CapDrop: [ALL]`, `no-new-privileges`, mem 256M /
+  1 CPU; container env exposes only `*_FILE` paths (no plaintext secret); secret files
+  **absent from the image**, mounted only at runtime; `/healthz` → 200; auth flow works
+  (login/ping 401 as expected — DB auth + JWT both driven by file secrets); write to
+  `/app` blocked `EROFS` while `/tmp` writable; `docker compose stop` drains gracefully
+  in ~1 s (`SIGTERM → Shutdown complete`).
+
 <!-- Append new entries above this line as work proceeds. -->

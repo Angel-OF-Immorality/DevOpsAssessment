@@ -44,6 +44,17 @@ app.get("/", (req, res) => {
   res.send("VexarDrive Fleet Ping Service is running");
 });
 
+// Health/readiness probe (unauthenticated). Confirms the process is up AND the
+// database is reachable, so an orchestrator can tell "serving" from "degraded".
+app.get("/healthz", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+    res.json({ status: "ok" });
+  } catch (err) {
+    res.status(503).json({ status: "degraded" });
+  }
+});
+
 // Fleet vehicle ping ingestion - called very frequently by devices in the field
 app.post("/api/fleet/ping", requireAuth, async (req, res) => {
   const errors = validatePing(req.body);

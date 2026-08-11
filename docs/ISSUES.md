@@ -48,6 +48,7 @@ status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Wo
 | `fix/api-hygiene` | API-01, API-02, API-03, API-04, API-05, DEP-01 | ✅ Fixed & verified |
 | `fix/deps-docker-cicd` | DEP-02, DOCK-01/02/03/04/05, CICD-01/02/03 | ✅ Fixed & verified |
 | `build/docker-multistage` | Multi-stage image (was deferred) | ✅ Fixed & verified |
+| `feat/production-container` | Step 2 Containerization: distroless, non-root, read-only, file secrets, /healthz, tini, limits (ADR-0004, CONTAINERIZATION.md) | ✅ Done & verified |
 | `feat/otp-delivery-placeholder` | Real SMS delivery → explicit placeholder (`sms.js`) | ✅ Placeholder in place |
 | — | API-07 (malformed JSON → 500) | 📝 Documented, **not fixed** per instruction |
 | — | AUTH-06, API-06, NODE-06, DATA (txns), CICD-04/05, OAuth | 🚫/⏸️ per rationale below |

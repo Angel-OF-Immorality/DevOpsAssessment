@@ -6,6 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
+# Local Docker-secret source files
+secrets/
+
 # Logs
 *.log
 npm-debug.log*
