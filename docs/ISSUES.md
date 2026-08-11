@@ -45,8 +45,8 @@ status. ✅ Fixed · ⚠️ Partial · ⏳ Planned · ⏸️ Deferred · 🚫 Wo
 | `fix/data-layer` | AUTH-02/DATA-01 (SQLi), DATA-02, DATA-04, DATA-05 | ✅ Fixed & verified |
 | `fix/auth` | AUTH-01, AUTH-03, AUTH-04, AUTH-05, DATA-03 | ✅ Fixed & verified (see ADR-0003) |
 | `fix/node-runtime` | NODE-01, NODE-02, NODE-03, NODE-04, NODE-05 | ✅ Fixed (restart-policy half of NODE-03 lands with DOCK-05) |
-| `fix/api-hygiene` | API-01, API-02, API-03, API-04, API-05 | ⏳ Planned |
-| `fix/deps-docker-cicd` | DEP-01/02, DOCK-01/02/03/04/05, CICD-01/02/03 | ⏳ Planned |
+| `fix/api-hygiene` | API-01, API-02, API-03, API-04, API-05, DEP-01 | ✅ Fixed & verified |
+| `fix/deps-docker-cicd` | DEP-02, DOCK-01/02/03/04/05, CICD-01/02/03 | ⏳ Planned (next) |
 | — | AUTH-06, API-06, NODE-06, DATA (txns), CICD-04/05, OAuth | 🚫/⏸️ per rationale below |
 
 ---

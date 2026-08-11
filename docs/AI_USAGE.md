@@ -124,4 +124,16 @@ treated as a draft until proven against the running system.
   half of NODE-03 (so a crash actually auto-recovers) is added with DOCK-05 and verified
   end-to-end there.
 
+### 2026-08-11 — Step 2 remediation: `fix/api-hygiene`
+- **Asked:** Continue fixing (priority order).
+- **AI did:** Added `helmet` security headers (API-03), `app.disable("x-powered-by")`
+  (API-04), an explicit 16 kb JSON body limit (API-05), rate limiting via
+  `express-rate-limit` — a generous global cap plus a strict 20/15-min cap on
+  `/api/auth/*` (API-02), and hand-rolled ping payload validation in `validate.js`
+  (API-01). Adding deps generated `package-lock.json`, which is now committed (DEP-01).
+- **Verified (human-visible):** Response carries HSTS / `X-Content-Type-Options` /
+  `X-Frame-Options` and no `X-Powered-By`; ping with `lat:999` or missing `vehicleId`
+  → **400** with details, valid ping → 200; 25 rapid auth calls → exactly **20×200
+  then 5×429**.
+
 <!-- Append new entries above this line as work proceeds. -->

@@ -3,14 +3,39 @@
 // for the purposes of this assessment. Treat it as inherited legacy code.
 
 const express = require("express");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const config = require("./config");
 const db = require("./db");
 const otp = require("./otp");
 const { signToken, requireAuth, requireAdmin } = require("./auth");
+const { validatePing } = require("./validate");
 
 const app = express();
-app.use(express.json());
+
+// --- Security / hygiene middleware -------------------------------------
+app.disable("x-powered-by"); // don't advertise the framework (API-04)
+app.use(helmet()); // security headers (API-03)
+app.use(express.json({ limit: "16kb" })); // explicit, tight body limit (API-05)
+
+// Rate limiting (API-02). A generous global cap, plus a strict cap on auth
+// endpoints to blunt OTP brute-force / flooding.
+const globalLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const authLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "too many attempts, please try again later" },
+});
+app.use(globalLimiter);
+app.use("/api/auth", authLimiter);
 
 // --- Routes ------------------------------------------------------------
 
@@ -20,6 +45,10 @@ app.get("/", (req, res) => {
 
 // Fleet vehicle ping ingestion - called very frequently by devices in the field
 app.post("/api/fleet/ping", requireAuth, async (req, res) => {
+  const errors = validatePing(req.body);
+  if (errors.length > 0) {
+    return res.status(400).json({ error: "invalid ping payload", details: errors });
+  }
   const { vehicleId, lat, lng, speed, timestamp } = req.body;
 
   try {
