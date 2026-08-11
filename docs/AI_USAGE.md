@@ -156,8 +156,9 @@ treated as a draft until proven against the running system.
 - **SEC-03** git-history scrub (`git filter-repo`/BFG) — rotate-first done; history
   rewrite deferred (disruptive on shared history).
 - **AUTH-05** refresh-token/session store; **CICD-04** ACR OIDC (registry cred still
-  possible), **CICD-05** SHA-pin actions + image (Trivy) scan; multi-stage image;
-  real SMS OTP delivery. All tracked in `ISSUES.md`.
+  possible), **CICD-05** SHA-pin actions + image (Trivy) scan; real SMS OTP delivery
+  (now an explicit placeholder — see `feat/otp-delivery-placeholder`). All tracked in
+  `ISSUES.md`. (Multi-stage image — previously deferred — is now done, see below.)
 - **Won't-fix (by design):** AUTH-06 (no passwords), API-06 (CORS fail-closed),
   NODE-06 (no blocking work), auth→OAuth rewrite.
 
@@ -170,5 +171,15 @@ treated as a draft until proven against the running system.
 - **Verified (human-visible):** Container (prod) → `[sms:placeholder] OTP dispatched to
   <phone>` with no code and no `devCode` in the response; local (dev) → log shows the
   code and response includes `devCode`.
+
+### 2026-08-11 — Refinement: `build/docker-multistage`
+- **Asked:** Add a multi-stage Docker build.
+- **AI did:** Converted the Dockerfile to two stages — a `deps` stage that runs
+  `npm ci --omit=dev` in isolation, and a `runtime` stage that copies only the
+  resolved `node_modules` + source. Base still digest-pinned, non-root, healthcheck,
+  `NODE_ENV=production`.
+- **Verified (human-visible):** Image builds and runs healthy, non-root (`node`), Node
+  v22; all runtime deps `require()` OK; auth still enforced (ping no-token 401). Final
+  image contains no `.git`/`docs`; size ~354 MB.
 
 <!-- Append new entries above this line as work proceeds. -->
