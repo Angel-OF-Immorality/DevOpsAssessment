@@ -9,6 +9,7 @@ const rateLimit = require("express-rate-limit");
 const config = require("./config");
 const db = require("./db");
 const otp = require("./otp");
+const sms = require("./sms");
 const { signToken, requireAuth, requireAdmin } = require("./auth");
 const { validatePing } = require("./validate");
 
@@ -82,9 +83,10 @@ app.post("/api/auth/request-otp", async (req, res) => {
 
     if (rows.length > 0) {
       const code = await otp.issueCode(phone);
-      // Delivery is stubbed. In production, send via SMS and never log/return it.
+      // Delivery goes through the placeholder SMS module (swap for a real
+      // provider in production — see sms.js).
+      await sms.sendOtp(phone, code);
       if (config.env !== "production") {
-        console.log(`[dev] OTP for ${phone}: ${code}`);
         body.devCode = code; // convenience for local/testing only
       }
     }

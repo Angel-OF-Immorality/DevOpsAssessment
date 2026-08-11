@@ -161,4 +161,14 @@ treated as a draft until proven against the running system.
 - **Won't-fix (by design):** AUTH-06 (no passwords), API-06 (CORS fail-closed),
   NODE-06 (no blocking work), auth→OAuth rewrite.
 
+### 2026-08-11 — Refinement: `feat/otp-delivery-placeholder`
+- **Asked:** Keep OTP delivery as a placeholder (no real SMS), just make it explicit.
+- **AI did:** Extracted delivery into `sms.js` — a clearly-labelled placeholder with a
+  stable `sendOtp(phone, code)` seam for a real provider. Production logs only that a
+  message was dispatched (never the code); non-production logs the code and still
+  returns `devCode` for testing. Wired `request-otp` to call it.
+- **Verified (human-visible):** Container (prod) → `[sms:placeholder] OTP dispatched to
+  <phone>` with no code and no `devCode` in the response; local (dev) → log shows the
+  code and response includes `devCode`.
+
 <!-- Append new entries above this line as work proceeds. -->
