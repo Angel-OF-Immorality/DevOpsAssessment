@@ -108,9 +108,70 @@ app.get("/api/admin/drivers", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+// --- Error handling ----------------------------------------------------
+
+// 404 for unmatched routes.
+app.use((req, res) => {
+  res.status(404).json({ error: "not found" });
+});
+
+// Catch-all error middleware (must be last, 4 args). Catches sync throws and
+// anything passed to next(err); async routes also try/catch locally (NODE-02).
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error("Unhandled route error:", err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "internal server error" });
+});
+
+// --- Server + lifecycle ------------------------------------------------
+
 const PORT = config.port;
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
+});
+
+// Bound timeouts so a stuck client or DB can't tie up a socket forever (NODE-05).
+server.requestTimeout = 30_000;
+server.headersTimeout = 35_000;
+
+// Graceful shutdown: stop accepting connections, drain the DB pool, then exit.
+// Without this, deploys/scale-downs kill in-flight requests and leak connections
+// (NODE-04).
+let shuttingDown = false;
+function shutdown(signal, exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received — shutting down gracefully`);
+  server.close(async () => {
+    try {
+      await db.pool.end();
+    } catch (e) {
+      console.error("Error draining DB pool:", e);
+    }
+    console.log("Shutdown complete");
+    process.exit(exitCode);
+  });
+  // Hard cap so a hung close doesn't block forever.
+  setTimeout(() => {
+    console.error("Forced shutdown after timeout");
+    process.exit(1);
+  }, 10_000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+// Last-resort guards (NODE-01, NODE-03): log, then shut down cleanly so the
+// orchestrator restarts a fresh process instead of the app limping on in an
+// unknown state. Pairs with the container restart policy (DOCK-05).
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+  shutdown("unhandledRejection", 1);
+});
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception:", err);
+  shutdown("uncaughtException", 1);
 });
 
 module.exports = app;

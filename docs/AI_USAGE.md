@@ -111,4 +111,17 @@ treated as a draft until proven against the running system.
   lists drivers → token lifetime **60 min**, `isAdmin:true`. Authz boundary —
   **non-admin driver → admin endpoint 403**; garbage token 401; unknown-phone login 401.
 
+### 2026-08-11 — Step 2 remediation: `fix/node-runtime`
+- **Asked:** Continue fixing (priority order).
+- **AI did:** Added a JSON 404 handler and a catch-all Express error middleware
+  (NODE-02); a `SIGTERM`/`SIGINT` graceful shutdown that stops accepting connections,
+  drains the pg pool, then exits, with a 10s hard-cap (NODE-04); bounded
+  `requestTimeout`/`headersTimeout` (NODE-05); and `unhandledRejection`/
+  `uncaughtException` guards that log and shut down cleanly so the orchestrator can
+  restart a fresh process (NODE-01/03).
+- **Verified (human-visible):** `GET /nope` → `{"error":"not found"}` 404; `SIGTERM`
+  logs "shutting down gracefully" → "Shutdown complete" → clean exit. The restart-policy
+  half of NODE-03 (so a crash actually auto-recovers) is added with DOCK-05 and verified
+  end-to-end there.
+
 <!-- Append new entries above this line as work proceeds. -->
